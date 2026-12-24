@@ -15,18 +15,23 @@ pub fn render(app: &App, frame: &mut Frame) {
     // One snapshot for the whole frame, so no two panels can show numbers from
     // different readings.
     let snap = snapshot::capture(app);
-    let areas = layout::compute(frame.area(), &app.screen, app.devices.len());
-    widgets::header::draw(app, frame, areas.header);
-    match app.screen {
-        Screen::Dashboard => screens::dashboard::draw(app, &snap, frame, areas),
-        Screen::Devices => screens::devices::draw(app, &snap, frame, areas),
-        Screen::DeviceDetails => screens::device_details::draw(app, &snap, frame, areas),
-        Screen::Analytics => screens::analytics::draw(app, &snap, frame, areas),
-        Screen::Alerts => screens::alerts_screen::draw(app, &snap, frame, areas),
-        Screen::Settings => screens::settings::draw(app, &snap, frame, areas),
-        Screen::Help => screens::help::draw(app, &snap, frame, areas),
+    let areas = (app.screen != Screen::Dashboard)
+        .then(|| layout::compute(frame.area(), &app.screen, app.devices.len()));
+    if let Some(areas) = areas {
+        widgets::header::draw(app, frame, areas.header);
     }
-    widgets::footer::draw(app, frame, areas.footer);
+    match app.screen {
+        Screen::Dashboard => screens::dashboard::draw(app, &snap, frame, frame.area()),
+        Screen::Devices => screens::devices::draw(app, &snap, frame, areas.unwrap()),
+        Screen::DeviceDetails => screens::device_details::draw(app, &snap, frame, areas.unwrap()),
+        Screen::Analytics => screens::analytics::draw(app, &snap, frame, areas.unwrap()),
+        Screen::Alerts => screens::alerts_screen::draw(app, &snap, frame, areas.unwrap()),
+        Screen::Settings => screens::settings::draw(app, &snap, frame, areas.unwrap()),
+        Screen::Help => screens::help::draw(app, &snap, frame, areas.unwrap()),
+    }
+    if let Some(areas) = areas {
+        widgets::footer::draw(app, frame, areas.footer);
+    }
     // The confirmation dialog sits over the screen, so the command the user is
     // about to send cannot be missed, and the screen behind stays readable.
     if let Some(text) = app.control_dialog() {

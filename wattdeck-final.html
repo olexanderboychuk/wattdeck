@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WattDeck: редизайн</title>
+<meta name="claude:search" content="Макет редизайну термінального застосунку WattDeck для станцій EcoFlow зі схемою потоку енергії та станами спокою й заряджання.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--page:#eef0f2;--text:#1b2127;--soft:#56626d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#0e1114;--text:#e4e8ec;--soft:#98a3ad}}
+:root[data-theme=dark]{color-scheme:dark;--page:#0e1114;--text:#e4e8ec;--soft:#98a3ad}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:940px;margin:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;color:var(--text);background:none;border:1px solid var(--soft);border-radius:6px;padding:5px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--text);color:var(--page)}
+#state{margin-left:auto}
+p{margin:8px 0;color:var(--soft)}
+.scroll{overflow-x:auto;background:#1b2127;border-radius:10px}
+pre{margin:0;padding:16px;width:max-content;color:#d8dee4;font:max(9px,min(15px,calc((100vw - 64px)/61)))/1.35 'JetBrains Mono',ui-monospace,Menlo,monospace}
+pre i{font-style:normal;display:inline-block;width:1ch;overflow:visible}
+.d{color:#7d8a96}.b{font-weight:700}.g{color:#8ccf7e}.a{color:#f2b84b}.u{color:#6cb6ff}.l{color:#46525d}.s{background:#d8dee4;color:#1b2127;font-weight:700}
+</style></head><body><main>
+<nav><button id="state"></button></nav>
+
+<div class="scroll"><pre id="t" aria-label="Макет термінального інтерфейсу"></pre></div>
+</main>
+<script>
+const W=96,H=28;let g,v=0,on=false;
+function put(x,y,s,c=''){[...String(s)].forEach((ch,i)=>{if(x+i<W)g[y][x+i]=[ch,c]});return x+[...String(s)].length}
+function line(x,y,...p){for(const [s,c] of p)x=put(x,y,s,c)}
+function right(x,y,s,c){put(x-[...s].length,y,s,c)}
+function box(x,y,w,h,title){put(x,y,'╭'+'─'.repeat(w-2)+'╮','l');for(let i=1;i<h-1;i++){put(x,y+i,'│','l');put(x+w-1,y+i,'│','l')}put(x,y+h-1,'╰'+'─'.repeat(w-2)+'╯','l');if(title)put(x+2,y,' '+title+' ','b')}
+function bar(x,y,w,f,c){const n=Math.round(w*Math.min(f,1));put(x,y,'━'.repeat(n),c);put(x+n,y,'─'.repeat(w-n),'l')}
+const F={0:'███,█ █,█ █,█ █,███',1:' █ ,██ , █ , █ ,███',2:'███,  █,███,█  ,███',3:'███,  █,███,  █,███',4:'█ █,█ █,███,  █,  █',5:'███,█  ,███,  █,███',6:'███,█  ,███,█ █,███',7:'███,  █,  █,  █,  █',8:'███,█ █,███,█ █,███',9:'███,█ █,███,  █,███','%':'█ █,  █, █ ,█  ,█ █'};
+function big(x,y,s,c){[...s].forEach((d,i)=>F[d].split(',').forEach((r,j)=>put(x+i*4,y+j,r,c)))}
+function data(){return on?{pct:64,kwh:'1.37',in:620,out:240,solar:420,ac:200,usb:45,aco:195,time:'Full in 2 h 02 min',st:'Charging',net:'+380 W'}
+:{pct:99,kwh:'2.08',in:0,out:0,solar:0,ac:0,usb:0,aco:0,time:'Nothing charging or drawing',st:'Idle',net:'0 W'}}
+function head(d){line(1,0,['WattDeck','b'],['   DELTA 2 Max  ',''],on?['● online','g']:['○ offline, last data 1 s ago','a']);right(95,0,'2 alerts [4]   11:39 UTC','a')}
+function foot(){line(1,27,[' 1 Dashboard ','s'],['  2 Devices  3 Analytics  4 Alerts  5 Settings','d']);right(95,27,'↑↓ device  ? help  q quit','d')}
+const rows=d=>[['Solar',d.solar,'a'],['Wall (AC)',d.ac,'a'],['Car (DC)',0,'a']];
+const outs=d=>[['AC sockets',d.aco,'u'],['USB',d.usb,'u'],['12 V',0,'u']];
+function val(x,y,n,c){right(x,y,n+' W',n?c+' b':'d')}
+const spark=(x,y,w,c,k)=>{if(on)for(let i=0;i<w;i++)put(x+i,y,'▁▂▃▄▅▆▇█'[Math.max(0,Math.round(4+2*Math.sin(i/k)+Math.sin(i/2.3)))],c);else put(x,y,'▁'.repeat(w),'l')};
+
+const views=[
+function(d){
+ box(0,2,25,24,'Devices');
+ put(2,4,' DELTA 2 Max        ','s');put(3,5,d.pct+'%','g');right(23,5,on?'online':'offline',on?'g':'a');bar(3,6,20,d.pct/100,'g');
+ put(3,9,'RIVER Mini','d');put(3,10,'not supported','l');
+ line(2,21,['Cloud','d']);right(23,21,'● ok','g');line(2,22,['Live data','d']);right(23,22,'● ok','g');line(2,23,['Reconnects','d']);right(23,23,'1','');
+ const side=(list,x,c)=>list.forEach((r,i)=>{const y=3+i*3;box(x,y,17,3);put(x+2,y+1,r[0],r[1]?'':'d');val(x+15,y+1,r[1],c)});
+ side(rows(d).map((r,i)=>[['Solar','AC','Car DC'][i],r[1]]),26,'a');
+ side(outs(d).map((r,i)=>[['Sockets','USB','12 V'][i],r[1]]),79,'u');
+ const wire=(list,x,bus,c,ends,total)=>{for(let y=4;y<=10;y++)put(bus,y,'│','l');list.forEach((r,i)=>{const y=4+i*3;put(x,y,(r[1]?'━':'┄').repeat(4),r[1]?c:'l')});put(bus,4,ends[0],list[0][1]?c:'l');put(bus,7,'┼',total?c:'l');put(bus,10,ends[1],list[2][1]?c:'l');if(list[0][1])for(let y=5;y<7;y++)put(bus,y,'│',c)};
+ wire(rows(d),43,47,'a',['╮','╯'],d.in);wire(outs(d),75,74,'u',['╭','╰'],d.out);
+ put(48,7,d.in?'━━▶':'┄┄┄',d.in?'a':'l');put(71,7,d.out?'━━▶':'┄┄┄',d.out?'u':'l');
+ box(51,3,20,9,'Battery');big(55,4,d.pct+'%','g b');bar(54,9,14,d.pct/100,'g');right(68,10,d.kwh+' / 2.14 kWh','d');
+ line(26,13,[d.st+'. ','b'],[d.time,'']);right(95,13,'In '+d.in+' W  Out '+d.out+' W  Net '+d.net,'b');
+ box(26,15,70,6,'Last hour');
+ if(on){put(28,17,'in','a');spark(33,17,60,'a',7);put(28,18,'out','u');spark(33,18,60,'u',11)}else put(28,17,'No power flow yet. Plug in a source or a device.','d');
+ box(26,22,70,4,'Battery health');
+ line(28,23,['53.4 V   -0.04 A   cells 3.324–3.327 V ',''],['✓ balanced','g']);
+ line(28,24,['health 99%   90 cycles   cells 21–23 °C   MOS 25 °C','d']);
+}];
+function draw(){g=Array.from({length:H},()=>Array.from({length:W},()=>[' ','']));const d=data();head(d);views[v](d);foot();
+ t.innerHTML=g.map(r=>{let h='',c=r[0][1],s='';const flush=()=>{h+=`<span class="${c}">${s}</span>`;s=''};for(const [ch,k] of r){if(k!==c){flush();c=k}s+=ch.charCodeAt(0)>127?`<i>${ch}</i>`:ch.replace('<','&lt;')}flush();return h}).join('\n');
+ state.textContent=on?'Показати спокій':'Показати заряджання'}
+const t=document.getElementById('t'),state=document.getElementById('state');
+state.onclick=()=>{on=!on;draw()};
+draw();
+</script></body></html>
